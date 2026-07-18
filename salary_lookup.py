@@ -98,6 +98,10 @@ def load_data():
             data = json.load(f)
     except json.JSONDecodeError as exc:
         fail_data_error(f"invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}")
+    except UnicodeDecodeError as exc:
+        fail_data_error(f"file is not valid UTF-8 text: {exc}")
+    except OSError as exc:
+        fail_data_error(f"could not read {DATA_FILE}: {exc}")
     return validate_data(data)
 
 

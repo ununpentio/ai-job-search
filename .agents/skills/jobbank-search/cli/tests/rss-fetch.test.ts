@@ -17,4 +17,12 @@ describe("rssFetch", () => {
 
     await expect(rssFetch({ key: "data" })).rejects.toThrow(/Cloudflare bot protection/);
   });
+
+  test("surfaces the underlying cause when the host is unreachable", async () => {
+    globalThis.fetch = (async () => {
+      throw new TypeError("fetch failed", { cause: new Error("getaddrinfo ENOTFOUND jobbank.dk") });
+    }) as unknown as typeof fetch;
+
+    await expect(rssFetch({ key: "data" })).rejects.toThrow(/could not reach jobbank\.dk.*ENOTFOUND/);
+  });
 });
