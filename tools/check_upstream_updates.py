@@ -13,14 +13,16 @@ This script:
 
 from __future__ import annotations
 import argparse
-import os
 import re
-import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SKILL_DIR = ".claude/skills/job-application-assistant"
+from _framework_meta import (
+    ROOT,
+    SKILL_DIR,
+    get_framework_version,
+    run_git,
+)
+
 FRAMEWORK_FILES = [
     "01-candidate-profile.md",
     "02-behavioral-profile.md",
@@ -31,23 +33,6 @@ FRAMEWORK_FILES = [
     "07-interview-prep.md",
     "SKILL.md",
 ]
-
-def run_git(args: list[str]) -> tuple[int, str, str]:
-    res = subprocess.run(["git"] + args, cwd=str(ROOT), capture_output=True, text=True)
-    return res.returncode, res.stdout, res.stderr
-
-def get_framework_version_from_text(text: str) -> str | None:
-    if not text.startswith("---\n"):
-        return None
-    end = text.find("\n---", 4)
-    if end == -1:
-        return None
-    for line in text[4:end].splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            if k.strip() == "framework_version":
-                return v.strip().strip('"').strip("'")
-    return None
 
 def parse_semver(version_str: str) -> tuple[int, int, int]:
     # Clean version string (e.g. remove 'v' prefix)
@@ -102,7 +87,7 @@ def main() -> int:
 
         # Get local version
         local_text = local_path.read_text(encoding="utf-8")
-        local_ver = get_framework_version_from_text(local_text)
+        local_ver = get_framework_version(local_text)
         
         # Get upstream version
         rc, upstream_text, _ = run_git(["show", f"{ref}:{SKILL_DIR}/{filename}"])
@@ -110,7 +95,7 @@ def main() -> int:
             # File might not exist upstream yet
             continue
             
-        upstream_ver = get_framework_version_from_text(upstream_text)
+        upstream_ver = get_framework_version(upstream_text)
         
         if not local_ver:
             errors.append(f"Local file {filename} is missing 'framework_version' in frontmatter.")

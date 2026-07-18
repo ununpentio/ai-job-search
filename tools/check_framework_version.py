@@ -9,17 +9,12 @@ Also ensures all framework files have a valid 'framework_version' frontmatter ke
 from __future__ import annotations
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SKILL_DIR = ROOT / ".claude/skills/job-application-assistant"
-FRAMEWORK_FILES = sorted(SKILL_DIR.glob("*.md"))
+from _framework_meta import ROOT, SKILL_DIR, parse_frontmatter, run_git
 
-def run_git(args: list[str]) -> tuple[int, str, str]:
-    res = subprocess.run(["git"] + args, cwd=str(ROOT), capture_output=True, text=True)
-    return res.returncode, res.stdout, res.stderr
+FRAMEWORK_FILES = sorted((ROOT / SKILL_DIR).glob("*.md"))
 
 def get_base_commit() -> str | None:
     # If in GitHub Actions PR, use the target branch's base ref
@@ -47,23 +42,10 @@ def get_base_commit() -> str | None:
 
     return None
 
-def parse_frontmatter(path: Path) -> dict:
+def parse_frontmatter_file(path: Path) -> dict:
     if not path.exists():
         return {}
-    text = path.read_text(encoding="utf-8")
-    if not text.startswith("---\n"):
-        return {}
-    end = text.find("\n---", 4)
-    if end == -1:
-        return {}
-    
-    # Simple parser for YAML/frontmatter
-    data = {}
-    for line in text[4:end].splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            data[k.strip()] = v.strip().strip('"').strip("'")
-    return data
+    return parse_frontmatter(path.read_text(encoding="utf-8"))
 
 def has_non_trivial_changes(file_path: Path, base_commit: str) -> bool:
     # Get diff of the file from base_commit to HEAD
@@ -108,7 +90,7 @@ def main() -> int:
     # 1. Lint: Check that all framework files have framework_version in frontmatter
     for path in FRAMEWORK_FILES:
         rel_path = str(path.relative_to(ROOT))
-        fm = parse_frontmatter(path)
+        fm = parse_frontmatter_file(path)
         if "framework_version" not in fm:
             errors.append(f"{rel_path}: missing 'framework_version' in frontmatter")
             
@@ -118,7 +100,7 @@ def main() -> int:
         print(f"Comparing HEAD against base commit: {base_commit}")
         for path in FRAMEWORK_FILES:
             rel_path = str(path.relative_to(ROOT))
-            if "framework_version" not in parse_frontmatter(path):
+            if "framework_version" not in parse_frontmatter_file(path):
                 # Skip checking changes if it doesn't even have frontmatter (already reported above)
                 continue
             if has_non_trivial_changes(path, base_commit):
