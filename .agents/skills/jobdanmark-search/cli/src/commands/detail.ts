@@ -209,7 +209,7 @@ export const detail = defineCommand({
       process.exit(1)
     }
 
-    const url = `${BASE_URL}/job/${slug}`
+    const url = `${BASE_URL}/job/${encodeURIComponent(slug)}`
 
     try {
       const response = await fetch(url, {
