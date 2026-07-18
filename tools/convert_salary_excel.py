@@ -267,7 +267,12 @@ def main():
     output_path = Path(args.output) if args.output else Path(__file__).parent.parent / "salary_data.json"
 
     print(f"Reading: {excel_path}")
-    wb = openpyxl.load_workbook(excel_path, read_only=True, data_only=True)
+    try:
+        wb = openpyxl.load_workbook(excel_path, read_only=True, data_only=True)
+    except Exception as exc:
+        print(f"Error: could not open '{excel_path}' as an Excel workbook: {exc}", file=sys.stderr)
+        print("Make sure the file is a valid, non-corrupt .xlsx file.", file=sys.stderr)
+        sys.exit(1)
 
     all_companies = []
     for sheet_name in wb.sheetnames:

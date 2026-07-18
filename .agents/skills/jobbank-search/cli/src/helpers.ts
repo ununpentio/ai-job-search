@@ -7,13 +7,37 @@ export function writeError(error: string, code: string): void {
   process.stderr.write(JSON.stringify({ error, code }) + "\n")
 }
 
+/**
+ * Wrap a low-level `fetch` rejection (DNS failure, connection refused, timeout)
+ * into a clear, actionable error. Node surfaces the real reason on `.cause`,
+ * which a bare `error.message` ("fetch failed") would otherwise drop. A
+ * connection failure means the host is unreachable, so it fails fast without
+ * retrying rather than hanging the caller.
+ */
+function unreachable(url: string, e: unknown): Error {
+  const cause = e instanceof Error && e.cause instanceof Error ? e.cause.message : null
+  const detail = cause ?? (e instanceof Error ? e.message : String(e))
+  let host = BASE_URL
+  try {
+    host = new URL(url).host
+  } catch {
+    // Fall back to the base URL if `url` is somehow unparseable.
+  }
+  return new Error(`could not reach ${host} (${detail})`)
+}
+
 export async function fetchWithUA(url: string): Promise<Response> {
   const maxRetries = 6
   let delay = 500
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const response = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT },
-    })
+    let response: Response
+    try {
+      response = await fetch(url, {
+        headers: { "User-Agent": USER_AGENT },
+      })
+    } catch (e) {
+      throw unreachable(url, e)
+    }
     if (response.status === 429 || response.status >= 500) {
       if (attempt === maxRetries) {
         throw new Error(`Request failed: ${response.status} ${response.statusText}`)

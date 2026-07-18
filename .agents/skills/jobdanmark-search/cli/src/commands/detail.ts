@@ -1,7 +1,7 @@
 import { defineCommand, option } from "@bunli/core"
 import { z } from "zod"
 import { parse } from "node-html-parser"
-import { BASE_URL, writeError } from "../helpers.js"
+import { BASE_URL, writeError, unreachable } from "../helpers.js"
 
 interface JsonLdJobPosting {
   "@context"?: string
@@ -212,12 +212,17 @@ export const detail = defineCommand({
     const url = `${BASE_URL}/job/${slug}`
 
     try {
-      const response = await fetch(url, {
-        headers: {
-          "Accept": "text/html,application/xhtml+xml",
-          "User-Agent": "Mozilla/5.0",
-        },
-      })
+      let response: Response
+      try {
+        response = await fetch(url, {
+          headers: {
+            "Accept": "text/html,application/xhtml+xml",
+            "User-Agent": "Mozilla/5.0",
+          },
+        })
+      } catch (e) {
+        throw unreachable(url, e)
+      }
 
       if (response.status === 404) {
         writeError("Job not found", "NOT_FOUND")
