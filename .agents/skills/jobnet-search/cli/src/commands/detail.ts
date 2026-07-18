@@ -78,7 +78,7 @@ export const detail = defineCommand({
 
     try {
       const data = await apiFetch<DetailApiResponse>(
-        `/FindJob/JobAdDetails/${id}`,
+        `/FindJob/JobAdDetails/${encodeURIComponent(id)}`,
         { incrementViews: "false" }
       )
 

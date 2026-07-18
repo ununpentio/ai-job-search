@@ -20,7 +20,7 @@ export const detail = defineCommand({
       process.exit(1)
     }
 
-    const url = `${BASE_URL}/job/${id}/`
+    const url = `${BASE_URL}/job/${encodeURIComponent(id)}/`
 
     try {
       const response = await fetchWithUA(url)

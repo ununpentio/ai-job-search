@@ -68,7 +68,7 @@ function buildUrl(idOrUrl: string): { url: string; id: string } {
     return { url: idOrUrl, id }
   }
   // It's a bare ID
-  const url = `${BASE_URL}/jobannonce/${idOrUrl}`
+  const url = `${BASE_URL}/jobannonce/${encodeURIComponent(idOrUrl)}`
   return { url, id: idOrUrl }
 }
 
